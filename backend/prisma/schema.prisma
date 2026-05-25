@@ -1,0 +1,866 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  FOLLOWER
+  ARTIST
+  MANAGER
+  PLATFORM_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
+enum ProfileStatus {
+  DRAFT
+  PUBLISHED
+  SUSPENDED
+  ARCHIVED
+}
+
+enum ArtistType {
+  MUSICIAN
+  SINGER
+  DANCER
+  ACTOR
+  MODEL
+  VISUAL_ARTIST
+  PHOTOGRAPHER
+  FILMMAKER
+  WRITER
+  PRODUCER
+  DJ
+  COMEDIAN
+  PERFORMER
+  MAKEUP_ARTIST
+  FASHION_DESIGNER
+  MULTIDISCIPLINARY
+  OTHER
+}
+
+enum DisciplineType {
+  MUSIC
+  DANCE
+  THEATER
+  VISUAL_ARTS
+  AUDIOVISUAL
+  PHOTOGRAPHY
+  FASHION
+  LITERATURE
+  CIRCUS
+  PERFORMANCE
+  COMEDY
+  MODELING
+  PRODUCTION
+  MULTIDISCIPLINARY
+  OTHER
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+  AUDIO
+  DOCUMENT
+  LINK
+}
+
+enum RequestStatus {
+  PENDING
+  CONTACTED
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
+enum PublicationStatus {
+  DRAFT
+  PUBLISHED
+  UNPUBLISHED
+  ARCHIVED
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+  FINISHED
+  ARCHIVED
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  FINISHED
+  ARCHIVED
+}
+
+enum OpportunityStatus {
+  DRAFT
+  OPEN
+  CLOSED
+  CANCELLED
+  ARCHIVED
+}
+
+enum OpportunityType {
+  CASTING
+  AUDITION
+  COLLABORATION
+  JOB
+  FESTIVAL
+  EXHIBITION
+  CONTEST
+  CULTURAL_CALL
+  BRAND_CAMPAIGN
+  OTHER
+}
+
+enum ApplicationStatus {
+  PENDING
+  REVIEWED
+  SHORTLISTED
+  ACCEPTED
+  REJECTED
+  ARCHIVED
+}
+
+enum InteractionType {
+  PROFILE_VIEW
+  PORTFOLIO_VIEW
+  MEDIA_VIEW
+  FOLLOW
+  UNFOLLOW
+  FAVORITE
+  CONTACT_CLICK
+  BOOKING_REQUEST
+  COLLABORATION_REQUEST
+  SEARCH
+  SHARE
+  REVIEW_CREATED
+  OPPORTUNITY_VIEW
+  OPPORTUNITY_APPLICATION
+  EVENT_VIEW
+  CAMPAIGN_VIEW
+}
+
+enum ServiceType {
+  LIVE_PERFORMANCE
+  PRIVATE_EVENT
+  BRAND_COLLABORATION
+  TEACHING
+  PRODUCTION
+  CONSULTING
+  COMMISSION_WORK
+  SESSION_WORK
+  CONTENT_CREATION
+  OTHER
+}
+
+enum LocationMode {
+  IN_PERSON
+  ONLINE
+  HYBRID
+  TO_BE_DEFINED
+}
+
+enum EventType {
+  ARTIST_EVENT
+  PLATFORM_EVENT
+}
+
+enum CampaignType {
+  PROMOTION
+  AUDITION
+  RELEASE
+  PORTFOLIO_LAUNCH
+  CULTURAL_CALL
+  FEATURED_ARTIST
+  BRAND_COLLABORATION
+}
+
+enum ReportStatus {
+  PENDING
+  REVIEWED
+  RESOLVED
+  DISMISSED
+}
+
+model User {
+  id                String       @id @default(cuid())
+  email             String       @unique
+  passwordHash      String
+  firstName         String
+  lastName          String
+  displayName       String
+  role              UserRole     @default(FOLLOWER)
+  status            UserStatus   @default(ACTIVE)
+  avatarUrl         String?
+  phone             String?
+  city              String?
+  country           String?      @default("Colombia")
+  deletedAt         DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  artistProfile     ArtistProfile?         @relation("ArtistOwner")
+  managedArtists    ManagerArtist[]        @relation("ManagerAssignments")
+  contactRequests   ContactRequest[]       @relation("ContactRequester")
+  bookingRequests   BookingRequest[]       @relation("BookingRequester")
+  collaborationRequests CollaborationRequest[] @relation("CollaborationRequester")
+  opportunityApplications OpportunityApplication[] @relation("ApplicationRequester")
+  authoredOpportunities Opportunity[]      @relation("OpportunityAuthor")
+  authoredArticles  Article[]              @relation("ArticleAuthor")
+  ownedEvents       Event[]                @relation("EventOwner")
+  ownedCampaigns    Campaign[]             @relation("CampaignOwner")
+  reviews           Review[]
+  follows           Follow[]
+  favorites         Favorite[]
+  interactions      InteractionEvent[]
+  notifications     Notification[]
+  activityLogs      ActivityLog[]
+  reports           Report[]               @relation("ReportReporter")
+  reviewedReports   Report[]               @relation("ReportReviewer")
+  uploadedAssets    MediaAsset[]           @relation("MediaUploader")
+
+  @@index([role])
+  @@index([status])
+  @@index([deletedAt])
+}
+
+model ArtistProfile {
+  id              String        @id @default(cuid())
+  ownerId         String        @unique
+  categoryId      String?
+  slug            String        @unique
+  stageName       String
+  legalName       String?
+  artistType      ArtistType    @default(OTHER)
+  status          ProfileStatus @default(DRAFT)
+  biography       String?
+  shortBio        String?
+  city            String
+  country         String        @default("Colombia")
+  availability    String?
+  website         String?
+  profileImageUrl String?
+  coverImageUrl   String?
+  isVerified      Boolean       @default(false)
+  isFeatured      Boolean       @default(false)
+  profileViews    Int           @default(0)
+  followerCount   Int           @default(0)
+  favoriteCount   Int           @default(0)
+  portfolioCount  Int           @default(0)
+  seoTitle        String?
+  seoDescription  String?
+  metadata        Json?
+  publishedAt     DateTime?
+  deletedAt       DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  owner           User                 @relation("ArtistOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  category        ArtistCategory?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  disciplines     ArtistDiscipline[]
+  portfolioItems  PortfolioItem[]
+  mediaAssets     MediaAsset[]
+  services        ServiceOffer[]
+  experiences     Experience[]
+  achievements    Achievement[]
+  educations      Education[]
+  socialLinks     SocialLink[]
+  managerLinks    ManagerArtist[]
+  contactRequests ContactRequest[]
+  bookingRequests BookingRequest[]
+  collaborationRequests CollaborationRequest[]
+  opportunityApplications OpportunityApplication[]
+  campaigns       Campaign[]
+  events          Event[]
+  reviews         Review[]
+  follows         Follow[]
+  favorites       Favorite[]
+  interactions    InteractionEvent[]
+
+  @@index([status, deletedAt])
+  @@index([city])
+  @@index([artistType])
+  @@index([isFeatured])
+  @@index([isVerified])
+}
+
+model ArtistCategory {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String?
+  icon        String?
+  color       String?
+  isActive    Boolean   @default(true)
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  profiles    ArtistProfile[]
+}
+
+model ArtisticDiscipline {
+  id          String         @id @default(cuid())
+  name        String
+  slug        String         @unique
+  type        DisciplineType @default(OTHER)
+  description String?
+  isActive    Boolean        @default(true)
+  deletedAt   DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  artists     ArtistDiscipline[]
+}
+
+model ArtistDiscipline {
+  id              String   @id @default(cuid())
+  artistProfileId String
+  disciplineId    String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  artistProfile   ArtistProfile       @relation(fields: [artistProfileId], references: [id], onDelete: Cascade)
+  discipline      ArtisticDiscipline  @relation(fields: [disciplineId], references: [id], onDelete: Cascade)
+
+  @@unique([artistProfileId, disciplineId])
+}
+
+model PortfolioItem {
+  id              String            @id @default(cuid())
+  artistProfileId String
+  title           String
+  slug            String?
+  description     String?
+  mediaType       MediaType
+  mediaUrl        String
+  thumbnailUrl    String?
+  externalUrl     String?
+  year            Int?
+  role            String?
+  credits         String?
+  location        String?
+  isFeatured      Boolean           @default(false)
+  order           Int               @default(0)
+  tags            String[]          @default([])
+  status          PublicationStatus @default(PUBLISHED)
+  views           Int               @default(0)
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  artistProfile   ArtistProfile     @relation(fields: [artistProfileId], references: [id], onDelete: Cascade)
+  mediaAssets     MediaAsset[]
+
+  @@index([artistProfileId, deletedAt])
+  @@index([isFeatured])
+  @@index([status])
+}
+
+model MediaAsset {
+  id              String   @id @default(cuid())
+  uploaderId      String?
+  artistProfileId String?
+  portfolioItemId String?
+  eventId         String?
+  campaignId      String?
+  opportunityId   String?
+  articleId       String?
+  publicId        String?
+  url             String
+  secureUrl       String?
+  thumbnailUrl    String?
+  resourceType    MediaType
+  format          String?
+  bytes           Int?
+  width           Int?
+  height          Int?
+  duration        Int?
+  altText         String?
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  uploader        User?          @relation("MediaUploader", fields: [uploaderId], references: [id], onDelete: SetNull)
+  artistProfile   ArtistProfile? @relation(fields: [artistProfileId], references: [id], onDelete: SetNull)
+  portfolioItem   PortfolioItem? @relation(fields: [portfolioItemId], references: [id], onDelete: SetNull)
+  event           Event?         @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  campaign        Campaign?      @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  opportunity     Opportunity?   @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  article         Article?       @relation(fields: [articleId], references: [id], onDelete: SetNull)
+
+  @@index([resourceType])
+  @@index([deletedAt])
+}
+
+model ServiceOffer {
+  id              String       @id @default(cuid())
+  artistProfileId String
+  title           String
+  description     String?
+  serviceType     ServiceType
+  priceFrom       Decimal?     @db.Decimal(12, 2)
+  currency        String       @default("COP")
+  duration        String?
+  locationMode    LocationMode @default(TO_BE_DEFINED)
+  isActive        Boolean      @default(true)
+  deletedAt       DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  artistProfile   ArtistProfile @relation(fields: [artistProfileId], references: [id], onDelete: Cascade)
+
+  @@index([artistProfileId, isActive])
+}
+
+model Experience {
+  id              String   @id @default(cuid())
+  artistProfileId String
+  title           String
+  organization    String?
+  role            String?
+  location        String?
+  startDate       DateTime?
+  endDate         DateTime?
+  isCurrent       Boolean  @default(false)
+  description     String?
+  order           Int      @default(0)
+  deletedAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  artistProfile   ArtistProfile @relation(fields: [artistProfileId], references: [id], onDelete: Cascade)
+}
+
+model Achievement {
+  id              String   @id @default(cuid())
+  artistProfileId String
+  title           String
+  issuer          String?
+  achievedAt      DateTime?
+  description     String?
+  url             String?
+  order           Int      @default(0)
+  deletedAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  artistProfile   ArtistProfile @relation(fields: [artistProfileId], references: [id], onDelete: Cascade)
+}
+
+model Education {
+  id              String   @id @default(cuid())
+  artistProfileId String
+  title           String
+  institution     String?
+  field           String?
+  startYear       Int?
+  endYear         Int?
+  description     String?
+  order           Int      @default(0)
+  deletedAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  artistProfile   ArtistProfile @relation(fields: [artistProfileId], references: [id], onDelete: Cascade)
+}
+
+model SocialLink {
+  id              String   @id @default(cuid())
+  artistProfileId String
+  platform        String
+  label           String?
+  url             String
+  order           Int      @default(0)
+  isPublic        Boolean  @default(true)
+  deletedAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  artistProfile   ArtistProfile @relation(fields: [artistProfileId], references: [id], onDelete: Cascade)
+}
+
+model ManagerArtist {
+  id              String   @id @default(cuid())
+  managerId       String
+  artistProfileId String
+  assignedAt      DateTime @default(now())
+  deletedAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  manager         User          @relation("ManagerAssignments", fields: [managerId], references: [id], onDelete: Cascade)
+  artistProfile   ArtistProfile @relation(fields: [artistProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([managerId, artistProfileId])
+  @@index([managerId])
+}
+
+model ContactRequest {
+  id              String        @id @default(cuid())
+  artistProfileId String
+  requesterId     String?
+  name            String
+  email           String
+  phone           String?
+  subject         String?
+  message         String
+  status          RequestStatus @default(PENDING)
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  artistProfile   ArtistProfile @relation(fields: [artistProfileId], references: [id], onDelete: Cascade)
+  requester       User?         @relation("ContactRequester", fields: [requesterId], references: [id], onDelete: SetNull)
+
+  @@index([artistProfileId, status])
+}
+
+model BookingRequest {
+  id              String        @id @default(cuid())
+  artistProfileId String
+  requesterId     String?
+  name            String
+  email           String
+  phone           String?
+  eventType       String?
+  eventDate       DateTime?
+  location        String?
+  budget          Decimal?      @db.Decimal(12, 2)
+  currency        String        @default("COP")
+  message         String
+  status          RequestStatus @default(PENDING)
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  artistProfile   ArtistProfile @relation(fields: [artistProfileId], references: [id], onDelete: Cascade)
+  requester       User?         @relation("BookingRequester", fields: [requesterId], references: [id], onDelete: SetNull)
+
+  @@index([artistProfileId, status])
+}
+
+model CollaborationRequest {
+  id              String        @id @default(cuid())
+  artistProfileId String
+  requesterId     String?
+  name            String
+  email           String
+  phone           String?
+  collaborationType String?
+  proposal        String
+  message         String?
+  status          RequestStatus @default(PENDING)
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  artistProfile   ArtistProfile @relation(fields: [artistProfileId], references: [id], onDelete: Cascade)
+  requester       User?         @relation("CollaborationRequester", fields: [requesterId], references: [id], onDelete: SetNull)
+
+  @@index([artistProfileId, status])
+}
+
+model Opportunity {
+  id              String            @id @default(cuid())
+  authorId        String?
+  slug            String            @unique
+  title           String
+  description     String
+  type            OpportunityType
+  status          OpportunityStatus @default(DRAFT)
+  city            String?
+  country         String?           @default("Colombia")
+  modality        LocationMode      @default(TO_BE_DEFINED)
+  deadline        DateTime?
+  coverImageUrl   String?
+  requirements    String[]          @default([])
+  isFeatured      Boolean           @default(false)
+  views           Int               @default(0)
+  seoTitle        String?
+  seoDescription  String?
+  metadata        Json?
+  publishedAt     DateTime?
+  deletedAt       DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  author          User?             @relation("OpportunityAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  applications    OpportunityApplication[]
+  mediaAssets     MediaAsset[]
+
+  @@index([status, deletedAt])
+  @@index([type])
+  @@index([isFeatured])
+}
+
+model OpportunityApplication {
+  id              String            @id @default(cuid())
+  opportunityId   String
+  artistProfileId String
+  applicantId     String?
+  managerId       String?
+  coverLetter     String?
+  attachments     String[]          @default([])
+  status          ApplicationStatus @default(PENDING)
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  opportunity     Opportunity       @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  artistProfile   ArtistProfile     @relation(fields: [artistProfileId], references: [id], onDelete: Cascade)
+  applicant       User?             @relation("ApplicationRequester", fields: [applicantId], references: [id], onDelete: SetNull)
+
+  @@unique([opportunityId, artistProfileId])
+  @@index([status])
+}
+
+model Campaign {
+  id              String         @id @default(cuid())
+  artistProfileId String?
+  ownerId         String?
+  slug            String         @unique
+  title           String
+  description     String
+  type            CampaignType
+  status          CampaignStatus @default(DRAFT)
+  startsAt        DateTime?
+  endsAt          DateTime?
+  goal            String?
+  coverImageUrl   String?
+  ctaUrl          String?
+  isFeatured      Boolean        @default(false)
+  views           Int            @default(0)
+  seoTitle        String?
+  seoDescription  String?
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  artistProfile   ArtistProfile? @relation(fields: [artistProfileId], references: [id], onDelete: SetNull)
+  owner           User?          @relation("CampaignOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  mediaAssets     MediaAsset[]
+
+  @@index([status, deletedAt])
+  @@index([artistProfileId])
+}
+
+model Event {
+  id              String      @id @default(cuid())
+  artistProfileId String?
+  ownerId         String?
+  slug            String      @unique
+  title           String
+  description     String
+  type            EventType   @default(ARTIST_EVENT)
+  status          EventStatus @default(DRAFT)
+  startsAt        DateTime
+  endsAt          DateTime?
+  venueName       String?
+  city            String?
+  country         String?     @default("Colombia")
+  address         String?
+  isOnline        Boolean     @default(false)
+  ticketUrl       String?
+  coverImageUrl   String?
+  isFeatured      Boolean     @default(false)
+  views           Int         @default(0)
+  seoTitle        String?
+  seoDescription  String?
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  artistProfile   ArtistProfile? @relation(fields: [artistProfileId], references: [id], onDelete: SetNull)
+  owner           User?          @relation("EventOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  mediaAssets     MediaAsset[]
+
+  @@index([status, deletedAt])
+  @@index([startsAt])
+  @@index([artistProfileId])
+}
+
+model Article {
+  id              String            @id @default(cuid())
+  authorId        String?
+  slug            String            @unique
+  title           String
+  excerpt         String?
+  content         String
+  coverImageUrl   String?
+  tags            String[]          @default([])
+  status          PublicationStatus @default(DRAFT)
+  isFeatured      Boolean           @default(false)
+  seoTitle        String?
+  seoDescription  String?
+  publishedAt     DateTime?
+  deletedAt       DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  author          User?             @relation("ArticleAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  mediaAssets     MediaAsset[]
+
+  @@index([status, deletedAt])
+  @@index([isFeatured])
+}
+
+model FAQ {
+  id        String   @id @default(cuid())
+  question  String
+  answer    String
+  category  String?
+  order     Int      @default(0)
+  isActive  Boolean  @default(true)
+  deletedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Review {
+  id              String   @id @default(cuid())
+  artistProfileId String
+  reviewerId      String
+  rating          Int
+  title           String?
+  comment         String
+  isPublished     Boolean  @default(true)
+  deletedAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  artistProfile   ArtistProfile @relation(fields: [artistProfileId], references: [id], onDelete: Cascade)
+  reviewer        User          @relation(fields: [reviewerId], references: [id], onDelete: Cascade)
+
+  @@unique([artistProfileId, reviewerId])
+  @@index([artistProfileId, isPublished])
+}
+
+model Follow {
+  id              String   @id @default(cuid())
+  followerId      String
+  artistProfileId String
+  deletedAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  follower        User          @relation(fields: [followerId], references: [id], onDelete: Cascade)
+  artistProfile   ArtistProfile @relation(fields: [artistProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, artistProfileId])
+  @@index([artistProfileId])
+}
+
+model Favorite {
+  id              String   @id @default(cuid())
+  userId          String
+  artistProfileId String
+  deletedAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  artistProfile   ArtistProfile @relation(fields: [artistProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, artistProfileId])
+  @@index([artistProfileId])
+}
+
+model InteractionEvent {
+  id              String          @id @default(cuid())
+  userId          String?
+  artistProfileId String?
+  type            InteractionType
+  targetType      String?
+  targetId        String?
+  metadata        Json?
+  ip              String?
+  userAgent       String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  user            User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  artistProfile   ArtistProfile?  @relation(fields: [artistProfileId], references: [id], onDelete: SetNull)
+
+  @@index([type])
+  @@index([artistProfileId])
+  @@index([createdAt])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  body      String?
+  isRead    Boolean  @default(false)
+  readAt    DateTime?
+  metadata  Json?
+  deletedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+}
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  action     String
+  entityType String?
+  entityId   String?
+  metadata   Json?
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([action])
+  @@index([createdAt])
+}
+
+model Report {
+  id           String       @id @default(cuid())
+  reporterId   String
+  reviewedById String?
+  targetType   String
+  targetId     String
+  reason       String
+  details      String?
+  status       ReportStatus @default(PENDING)
+  metadata     Json?
+  deletedAt    DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  reporter     User         @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reviewer     User?        @relation("ReportReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([targetType, targetId])
+}
